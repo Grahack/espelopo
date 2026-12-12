@@ -76,10 +76,10 @@ struct Track {
 };
 
 Track tracks[NUM_TRACKS] = {
-  {{false}, 16, 0, 51, false, 0, -1}, // Ride
-  {{false}, 16, 0, 42, false, 0, -1}, // Hi-hat
-  {{false}, 16, 0, 38, false, 0, -1}, // Snare
-  {{false}, 16, 0, 36, false, 0, -1}  // Kick
+  {{false}, 16, 0, 16, false, 0, -1}, // Ride
+  {{false}, 16, 0,  7, false, 0, -1}, // Hi-hat
+  {{false}, 16, 0,  3, false, 0, -1}, // Snare
+  {{false}, 16, 0,  1, false, 0, -1}  // Kick
 };
 
 int8_t previousPosition[NUM_TRACKS] = {-1, -1, -1, -1};
