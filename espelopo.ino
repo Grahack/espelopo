@@ -187,10 +187,7 @@ uint8_t getPadColor(uint8_t instrument, uint8_t step) {
 
   // Tête de lecture prioritaire
   if (t.playhead == step) {
-
-    return t.steps[step]
-      ? COLOR_PLAY_ACTIVE
-      : COLOR_PLAYHEAD;
+    return t.steps[step] ? COLOR_PLAY_ACTIVE : COLOR_PLAYHEAD;
   }
 
   // Pas programmé
@@ -286,8 +283,7 @@ void scheduleSequencerStep() {
     advanceSequencer();
   } else {
     swingPending = true;
-    swingTriggerMicros =
-      micros() + getSwingDelay();
+    swingTriggerMicros = micros() + getSwingDelay();
   }
 }
 
@@ -335,7 +331,6 @@ void processPad(uint8_t note, uint8_t velocity) {
   uint8_t row = 8 - rowNumber;
   uint8_t col = colNumber - 1;
 
-  
   // Identification de l'instrument
   uint8_t instrument = row % 4;
 
@@ -350,7 +345,6 @@ void processPad(uint8_t note, uint8_t velocity) {
     !tracks[instrument].steps[step];
 
   refreshTrackLED(instrument, step);
-
 
   Serial.printf(
     "Track %d | Step %d | State %d\n",
@@ -405,11 +399,8 @@ void processCC(uint8_t cc, uint8_t value) {
       }
 
       Serial.printf(
-        "Track %d length = %d\n",
-        cc,
-        tracks[index].length
+        "Track %d length = %d\n", cc, tracks[index].length
       );
-
       break;
     }
 
