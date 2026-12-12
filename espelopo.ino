@@ -242,7 +242,7 @@ uint32_t getSwingDelay() {
   // 50 % = droit
   // 66,667 % = triolet
   float swingRatio = 0.5f +
-                     (swingAmount / 127.0f) * (1.0f / 6.0f);
+                     (swingAmount / 127.0f) * (1.0f / 3.0f);
   // Retard par rapport à la position droite
   float delay = sixteenthDuration * (swingRatio - 0.5f);
   return (uint32_t)delay;
