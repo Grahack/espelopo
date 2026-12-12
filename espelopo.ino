@@ -41,10 +41,7 @@ bool padState[8][8];
 
 #define NOTE_DURATION_MS 80
 
-// Connexion Launchpad
-bool launchpadReady = false;
-uint32_t lastHandshakeAttempt = 0;
-#define HANDSHAKE_INTERVAL 500
+#define HANDSHAKE_INTERVAL 2000
 
 // =====================================================
 // SEQUENCER STATES
@@ -135,7 +132,6 @@ void sendSysEx(const uint8_t* data, size_t length) {
 }
 
 void launchpadHandshake() {
-
   const uint8_t programmerMode[] = {
     0xF0,
     0x00, 0x20, 0x29,
@@ -144,9 +140,7 @@ void launchpadHandshake() {
     0x01,
     0xF7
   };
-
   sendSysEx(programmerMode, sizeof(programmerMode));
-
   Serial.println("Launchpad: Programmer Mode requested");
 }
 
@@ -547,12 +541,6 @@ void updateBeatLED() {
   }
 }
 
-void updateLaunchpadConnection() {
-  if (launchpadReady) return;
-  if (millis() - lastHandshakeAttempt >= HANDSHAKE_INTERVAL) {
-    lastHandshakeAttempt = millis();
-    Serial.println("Sending Programmer Mode command");
-    launchpadHandshake();
   }
 }
 
@@ -601,7 +589,7 @@ void loop() {
   while (MIDI.readPacket(&packet)) {
     processMidiPacket(packet);
   }
-  updateLaunchpadConnection();
+  launchpadHandshake();  // no ACK from LPP so continuous send
   updateBeatLED();
   updateNotes();
   updateSwing();
