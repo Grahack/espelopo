@@ -11,7 +11,8 @@ USBMIDI MIDI("doesn't work");
 #define LP_LED_CHANNEL 1
 
 #define COLOR_OFF          0
-#define COLOR_LENGTH       2
+#define COLOR_LENGTH_1    67
+#define COLOR_LENGTH_2    53
 #define COLOR_ON          13
 #define COLOR_PLAYHEAD    17
 #define COLOR_PLAY_ACTIVE  5
@@ -204,7 +205,7 @@ uint8_t getPadColor(uint8_t instrument, uint8_t step) {
 
   // Pas vide mais compris dans la longueur
   if (step < t.length) {
-    return COLOR_LENGTH;
+    return step%16 <8 ? COLOR_LENGTH_1 : COLOR_LENGTH_2;
   }
 
   // Hors longueur
