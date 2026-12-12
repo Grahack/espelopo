@@ -42,6 +42,7 @@ bool padState[8][8];
 #define NOTE_DURATION_MS 80
 
 #define HANDSHAKE_INTERVAL 2000
+#define LED_SEND_INTERVAL_US 200
 
 // =====================================================
 // SEQUENCER STATES
@@ -80,6 +81,11 @@ Track tracks[NUM_TRACKS] = {
 
 int8_t previousPosition[NUM_TRACKS] = {-1, -1, -1, -1};
 
+uint32_t lastLedSendMicros = 0;
+bool pendingPadLED[128] = {false};
+uint8_t pendingPadColor[128] = {0};
+bool pendingButtonLED[128] = {false};
+uint8_t pendingButtonColor[128] = {0};
 
 // =====================================================
 // MIDI OUTPUT
@@ -97,22 +103,16 @@ void sendMidi3(uint8_t status,
 // LAUNCHPAD LED CONTROL
 // =====================================================
 
-// Static LED color on channel 1
 void setPadLED(uint8_t note, uint8_t color) {
-  sendMidi3(
-    0x90,
-    note,
-    color
-  );
+  if (note > 127) return;
+  pendingPadColor[note] = color;
+  pendingPadLED[note] = true;
 }
 
-// Control Change LED
 void setButtonLED(uint8_t cc, uint8_t color) {
-  sendMidi3(
-    0xB0,
-    cc,
-    color
-  );
+  if (cc > 127) return;
+  pendingButtonColor[cc] = color;
+  pendingButtonLED[cc] = true;
 }
 
 void updatePageLEDs() {
@@ -541,6 +541,30 @@ void updateBeatLED() {
   }
 }
 
+void updateLEDOutput() {
+  uint32_t now = micros();
+  if (now - lastLedSendMicros < LED_SEND_INTERVAL_US) {
+    return;
+  }
+
+  // Chercher un pad en attente
+  for (int i = 0; i < 128; i++) {
+    if (pendingPadLED[i]) {
+      pendingPadLED[i] = false;
+      sendMidi3(0x90, i, pendingPadColor[i]);
+      lastLedSendMicros = micros();
+      return;
+    }
+  }
+
+  // Chercher un bouton en attente
+  for (int i = 0; i < 128; i++) {
+    if (pendingButtonLED[i]) {
+      pendingButtonLED[i] = false;
+      sendMidi3(0xB0, i, pendingButtonColor[i]);
+      lastLedSendMicros = micros();
+      return;
+    }
   }
 }
 
@@ -590,6 +614,7 @@ void loop() {
     processMidiPacket(packet);
   }
   launchpadHandshake();  // no ACK from LPP so continuous send
+  updateLEDOutput();
   updateBeatLED();
   updateNotes();
   updateSwing();
