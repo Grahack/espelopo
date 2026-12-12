@@ -48,6 +48,8 @@ bool padState[8][8];
 // SEQUENCER STATES
 // =====================================================
 
+uint32_t lastHandshakeMillis = 0;
+
 bool playing = false;
 uint32_t midiTicks = 0;
 uint8_t currentPage = 0;
@@ -611,7 +613,11 @@ void loop() {
   while (MIDI.readPacket(&packet)) {
     processMidiPacket(packet);
   }
-  launchpadHandshake();  // no ACK from LPP so continuous send
+  if (millis() - lastHandshakeMillis >= HANDSHAKE_INTERVAL) {
+    // no ACK from LPP so continuous send
+    launchpadHandshake();
+    lastHandshakeMillis = millis();
+  }
   updateLEDOutput();
   updateBeatLED();
   updateNotes();
