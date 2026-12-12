@@ -441,10 +441,12 @@ void midiStart() {
 
   refreshAllTrackLEDs();
 
-  // Flash immédiat sur PLAY
+  // Démarrage du seq + Flash immédiat sur PLAY
+  advanceSequencer();
   digitalWrite(LED_BUILTIN, HIGH);
   beatLedActive = true;
   beatLedStart = millis();
+
   Serial.println("PLAY");
 }
 
