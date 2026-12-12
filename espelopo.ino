@@ -280,10 +280,10 @@ void advanceSequencer() {
   }
 }
 
-
 void scheduleSequencerStep() {
   // Une double croche sur deux est décalée
   bool offbeat = (midiTicks / CLOCK_PER_STEP) % 2 == 1;
+
   if (swingAmount == 0 || !offbeat) {
     advanceSequencer();
   } else {
