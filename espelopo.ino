@@ -10,10 +10,13 @@ USBMIDI MIDI("doesn't work");
 
 #define LP_LED_CHANNEL 1
 
-#define COLOR_OFF     0
-#define COLOR_ON      21
-#define COLOR_PLAYHEAD  13
-#define COLOR_ACTIVE    5
+#define COLOR_OFF          0
+#define COLOR_LENGTH       2
+#define COLOR_ON          13
+#define COLOR_PLAYHEAD    17
+#define COLOR_PLAY_ACTIVE  5
+#define COLOR_PAGE_ACTIVE   17
+#define COLOR_PAGE_INACTIVE  2
 
 #define COLOR_PAGE    45
 
@@ -68,13 +71,14 @@ struct Track {
   uint8_t note;
   bool noteActive;
   uint32_t noteStart;
+  int8_t playhead;
 };
 
 Track tracks[NUM_TRACKS] = {
-  {{false}, 16, 0, 51, false, 0}, // Ride
-  {{false}, 16, 0, 42, false, 0}, // Hi-hat
-  {{false}, 16, 0, 38, false, 0}, // Snare
-  {{false}, 16, 0, 36, false, 0}  // Kick
+  {{false}, 16, 0, 51, false, 0, -1}, // Ride
+  {{false}, 16, 0, 42, false, 0, -1}, // Hi-hat
+  {{false}, 16, 0, 38, false, 0, -1}, // Snare
+  {{false}, 16, 0, 36, false, 0, -1}  // Kick
 };
 
 int8_t previousPosition[NUM_TRACKS] = {-1, -1, -1, -1};
@@ -116,8 +120,8 @@ void setButtonLED(uint8_t cc, uint8_t color) {
 
 void updatePageLEDs() {
   // 91: left 92: right
-  setButtonLED(91, currentPage == 0 ? COLOR_PAGE : COLOR_ON);
-  setButtonLED(92, currentPage == 1 ? COLOR_PAGE : COLOR_ON);
+  setButtonLED(91, currentPage == 0 ? COLOR_PAGE_ACTIVE : COLOR_PAGE_INACTIVE);
+  setButtonLED(92, currentPage == 1 ? COLOR_PAGE_ACTIVE : COLOR_PAGE_INACTIVE);
 }
 
 // =====================================================
@@ -177,39 +181,50 @@ void triggerTrack(uint8_t index) {
 
 // Convertit un instrument et un pas en note MIDI Launchpad
 uint8_t getPadNote(uint8_t instrument, uint8_t step) {
-  uint8_t row = instrument + (step / 8) * 4;
+  uint8_t row = instrument + ((step%16) / 8) * 4;
   uint8_t col = step % 8;
   return (8 - row) * 10 + col + 1;
 }
 
+uint8_t getPadColor(uint8_t instrument, uint8_t step) {
+  Track &t = tracks[instrument];
 
-// Rafraîchit une LED
-void refreshTrackLED(uint8_t instrument, uint8_t step) {
-  // On ne rafraîchit que la page visible
-  if (step / 16 != currentPage) return;
-  uint8_t note = getPadNote(instrument, step);
-  bool active = tracks[instrument].steps[step];
-  uint8_t color = active ? COLOR_ON : COLOR_OFF;
-  setPadLED(note, color);
+  // Tête de lecture prioritaire
+  if (t.playhead == step) {
+
+    return t.steps[step]
+      ? COLOR_PLAY_ACTIVE
+      : COLOR_PLAYHEAD;
+  }
+
+  // Pas programmé
+  if (t.steps[step]) {
+    return COLOR_ON;
+  }
+
+  // Pas vide mais compris dans la longueur
+  if (step < t.length) {
+    return COLOR_LENGTH;
+  }
+
+  // Hors longueur
+  return COLOR_OFF;
 }
 
-// Affiche la position actuelle
-void updatePlayheadLEDs() {
-  for (int i = 0; i < NUM_TRACKS; i++) {
-    int8_t oldPosition = previousPosition[i];
-    if (oldPosition >= 0) {
-      refreshTrackLED(i, oldPosition);
+
+void refreshTrackLED(uint8_t instrument, uint8_t step) {
+  if (step / 16 != currentPage) return;
+  uint8_t note = getPadNote(instrument, step);
+  setPadLED(note, getPadColor(instrument, step));
+}
+
+void refreshAllTrackLEDs() {
+  for (int instrument = 0; instrument < NUM_TRACKS; instrument++) {
+    for (int step = currentPage * 16;
+         step < currentPage * 16 + 16;
+         step++) {
+      refreshTrackLED(instrument, step);
     }
-    uint8_t position = tracks[i].position;
-    if (position / 16 == currentPage) {
-      uint8_t note = getPadNote(i, position);
-      bool active = tracks[i].steps[position];
-      setPadLED(
-        note,
-        active ? COLOR_ACTIVE : COLOR_PLAYHEAD
-      );
-    }
-    previousPosition[i] = position;
   }
 }
 
@@ -236,15 +251,37 @@ uint32_t getSwingDelay() {
 }
 
 void advanceSequencer() {
+
   for (int i = 0; i < NUM_TRACKS; i++) {
+
+    Track &t = tracks[i];
+
+    // Mémoriser l'ancienne position
+    int8_t oldPosition = t.playhead;
+
+    // Déclencher le pas courant
     triggerTrack(i);
-    tracks[i].position++;
-    if (tracks[i].position >= tracks[i].length) {
-      tracks[i].position = 0;
+
+    // La tête de lecture suit le pas déclenché
+    t.playhead = t.position;
+
+    // Restaurer l'apparence de l'ancien pas
+    if (oldPosition >= 0) {
+      refreshTrackLED(i, oldPosition);
+    }
+
+    // Afficher le nouveau pas
+    refreshTrackLED(i, t.playhead);
+
+    // Avancer
+    t.position++;
+
+    if (t.position >= t.length) {
+      t.position = 0;
     }
   }
-  updatePlayheadLEDs();
 }
+
 
 void scheduleSequencerStep() {
   // Une double croche sur deux est décalée
@@ -316,11 +353,8 @@ void processPad(uint8_t note, uint8_t velocity) {
   tracks[instrument].steps[step] =
     !tracks[instrument].steps[step];
 
-  // Mise à jour LED
-  setPadLED(
-    note,
-    tracks[instrument].steps[step] ? COLOR_ON : COLOR_OFF
-  );
+  refreshTrackLED(instrument, step);
+
 
   Serial.printf(
     "Track %d | Step %d | State %d\n",
@@ -333,21 +367,8 @@ void processPad(uint8_t note, uint8_t velocity) {
 void changePage(uint8_t page) {
   if (page > 1) return;
   currentPage = page;
-
-  // Rafraîchissement des 64 pads
-  for (int row = 0; row < 8; row++) {
-    for (int col = 0; col < 8; col++) {
-      uint8_t note = (8 - row) * 10 + col + 1;
-      uint8_t instrument = row % 4;
-      uint8_t half = (row >= 4) ? 8 : 0;
-      uint8_t step = currentPage * 16 + half + col;
-      uint8_t color =
-        tracks[instrument].steps[step] ? COLOR_ON : COLOR_OFF;
-      setPadLED(note, color);
-    }
-  }
+  refreshAllTrackLEDs();
   updatePageLEDs();
-  updatePlayheadLEDs();
   Serial.printf("PAGE %d\n", currentPage + 1);
 }
 
@@ -372,16 +393,31 @@ void processCC(uint8_t cc, uint8_t value) {
     case 1:
     case 2:
     case 3:
-    case 4:
-      tracks[cc - 1].length =
-        map(value, 0, 127, 1, 32);
+    case 4: {
+
+      uint8_t index = cc - 1;
+
+      tracks[index].length = value;
+
+      // Recaler la position si nécessaire
+      tracks[index].position %= tracks[index].length;
+
+      // Rafraîchir les LED de cette piste
+      for (int step = currentPage * 16;
+          step < currentPage * 16 + 16;
+          step++) {
+
+        refreshTrackLED(index, step);
+      }
 
       Serial.printf(
         "Track %d length = %d\n",
         cc,
-        tracks[cc - 1].length
+        tracks[index].length
       );
+
       break;
+    }
 
     case 5:
       swingAmount = value;
@@ -415,7 +451,10 @@ void midiStart() {
   swingPending = false;
   for (int i = 0; i < NUM_TRACKS; i++) {
     tracks[i].position = 0;
+    tracks[i].playhead = -1;
   }
+
+  refreshAllTrackLEDs();
 
   // Flash immédiat sur PLAY
   digitalWrite(LED_BUILTIN, HIGH);
@@ -438,6 +477,11 @@ void midiStop() {
     }
     t.position = 0;
   }
+  for (int i = 0; i < NUM_TRACKS; i++) {
+    tracks[i].playhead = -1;
+  }
+
+  refreshAllTrackLEDs();
   Serial.println("STOP");
 }
 
@@ -541,8 +585,10 @@ void setup() {
   launchpadHandshake();
 
   delay(100);
+
   initializeLaunchpad();
-  changePage(0);
+  refreshAllTrackLEDs();
+  updatePageLEDs();
   Serial.println("USB MIDI READY");
 }
 
