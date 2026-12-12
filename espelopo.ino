@@ -390,11 +390,9 @@ void processCC(uint8_t cc, uint8_t value) {
     case 4: {
 
       uint8_t index = cc - 1;
-
-      tracks[index].length = value;
-
-      // Recaler la position si nécessaire
-      tracks[index].position %= tracks[index].length;
+      uint8_t newLength = constrain(value, 1, NUM_STEPS);
+      tracks[index].length = newLength;
+      tracks[index].position %= newLength;
 
       // Rafraîchir les LED de cette piste
       for (int step = currentPage * 16;
