@@ -1,4 +1,3 @@
-#include <Arduino.h>
 #include "USB.h"
 #include "USBMIDI.h"
 
