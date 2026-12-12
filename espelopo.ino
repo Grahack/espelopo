@@ -236,11 +236,16 @@ void updateClockPeriod() {
 }
 
 uint32_t getSwingDelay() {
-  // Swing maximal = 2 ticks supplémentaires
-  float maximumDelay = clockPeriodMicros * 2.0f;
-  return (uint32_t)(
-    maximumDelay * swingAmount / 127.0f
-  );
+  // Durée d'une double croche
+  float sixteenthDuration = clockPeriodMicros * CLOCK_PER_STEP;
+  // Position de la double croche swingée :
+  // 50 % = droit
+  // 66,667 % = triolet
+  float swingRatio = 0.5f +
+                     (swingAmount / 127.0f) * (1.0f / 6.0f);
+  // Retard par rapport à la position droite
+  float delay = sixteenthDuration * (swingRatio - 0.5f);
+  return (uint32_t)delay;
 }
 
 void advanceSequencer() {
