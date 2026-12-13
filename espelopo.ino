@@ -557,9 +557,9 @@ void setup() {
 
   MIDI.begin();
 
-  USB.begin();
   USB.productName("ESPELOPO");
   USB.manufacturerName("ProfGra");
+  USB.begin();
 
   delay(500);
 
