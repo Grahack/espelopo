@@ -7,7 +7,9 @@ USBMIDI MIDI("doesn't work");
 // LAUNCHPAD CONFIGURATION
 // =====================================================
 
-#define LP_LED_CHANNEL 1
+#define CHANNEL_LPP_LEDS 0  // which is 1 for humans
+#define CHANNEL_M8 9  // which is 10
+
 #define LEFT_ARROW_CC  91
 #define RIGHT_ARROW_CC 92
 
@@ -162,9 +164,8 @@ void initializeLaunchpad() {
 void triggerTrack(uint8_t index) {
   Track &t = tracks[index];
   if (!t.steps[t.position]) return;
-  // Canal MIDI 10 = nibble 9
   sendMidi3(
-    0x99,
+    0x90 + CHANNEL_M8,
     t.note,
     100
   );
@@ -295,7 +296,7 @@ void updateNotes() {
     if (t.noteActive &&
         millis() - t.noteStart >= NOTE_DURATION_MS) {
       sendMidi3(
-        0x89,
+        0x80 + CHANNEL_M8,
         t.note,
         0
       );
@@ -452,7 +453,7 @@ void midiStop() {
   for (int i = 0; i < NUM_TRACKS; i++) {
     Track &t = tracks[i];
     if (t.noteActive) {
-      sendMidi3(0x89, t.note, 0);
+      sendMidi3(0x80 + CHANNEL_M8, t.note, 0);
       t.noteActive = false;
     }
     t.position = 0;
@@ -526,7 +527,7 @@ void updateLEDOutput() {
   for (int i = 0; i < 128; i++) {
     if (pendingPadLED[i]) {
       pendingPadLED[i] = false;
-      sendMidi3(0x90, i, pendingPadColor[i]);
+      sendMidi3(0x90 + CHANNEL_LPP_LEDS, i, pendingPadColor[i]);
       lastLedSendMicros = micros();
       return;
     }
@@ -536,7 +537,7 @@ void updateLEDOutput() {
   for (int i = 0; i < 128; i++) {
     if (pendingButtonLED[i]) {
       pendingButtonLED[i] = false;
-      sendMidi3(0xB0, i, pendingButtonColor[i]);
+      sendMidi3(0xB0 + CHANNEL_LPP_LEDS, i, pendingButtonColor[i]);
       lastLedSendMicros = micros();
       return;
     }
