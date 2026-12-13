@@ -8,6 +8,8 @@ USBMIDI MIDI("doesn't work");
 // =====================================================
 
 #define LP_LED_CHANNEL 1
+#define LEFT_ARROW_CC  91
+#define RIGHT_ARROW_CC 92
 
 #define COLOR_OFF          0
 #define COLOR_LENGTH_1    67
@@ -17,10 +19,6 @@ USBMIDI MIDI("doesn't work");
 #define COLOR_PLAY_ACTIVE  5
 #define COLOR_PAGE_ACTIVE   17
 #define COLOR_PAGE_INACTIVE  2
-
-#define COLOR_PAGE    45
-
-#define LEFT_ARROW_CC 93
 
 #define BEAT_FLASH_MS 40
 
@@ -117,9 +115,10 @@ void setButtonLED(uint8_t cc, uint8_t color) {
 }
 
 void updatePageLEDs() {
-  // 91: left 92: right
-  setButtonLED(91, currentPage == 0 ? COLOR_PAGE_ACTIVE : COLOR_PAGE_INACTIVE);
-  setButtonLED(92, currentPage == 1 ? COLOR_PAGE_ACTIVE : COLOR_PAGE_INACTIVE);
+  setButtonLED(LEFT_ARROW_CC,
+               currentPage == 0 ? COLOR_PAGE_ACTIVE : COLOR_PAGE_INACTIVE);
+  setButtonLED(RIGHT_ARROW_CC,
+               currentPage == 1 ? COLOR_PAGE_ACTIVE : COLOR_PAGE_INACTIVE);
 }
 
 // =====================================================
