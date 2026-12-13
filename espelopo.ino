@@ -493,11 +493,6 @@ void processMidiPacket(midiEventPacket_t &packet) {
         midiStart();
         break;
 
-      case 0xFB: // CONTINUE
-        playing = true;
-        Serial.println("MIDI CONTINUE");
-        break;
-
       case 0xFC:
         midiStop();
         break;
