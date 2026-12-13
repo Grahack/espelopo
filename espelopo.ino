@@ -202,7 +202,6 @@ uint8_t getPadColor(uint8_t instrument, uint8_t step) {
   return COLOR_OFF;
 }
 
-
 void refreshTrackLED(uint8_t instrument, uint8_t step) {
   if (step / 16 != currentPage) return;
   uint8_t note = getPadNote(instrument, step);
@@ -249,29 +248,21 @@ uint32_t getSwingDelay() {
 void advanceSequencer() {
 
   for (int i = 0; i < NUM_TRACKS; i++) {
-
     Track &t = tracks[i];
-
     // Mémoriser l'ancienne position
     int8_t oldPosition = t.playhead;
-
     // Déclencher le pas courant
     triggerTrack(i);
-
     // La tête de lecture suit le pas déclenché
     t.playhead = t.position;
-
     // Restaurer l'apparence de l'ancien pas
     if (oldPosition >= 0) {
       refreshTrackLED(i, oldPosition);
     }
-
     // Afficher le nouveau pas
     refreshTrackLED(i, t.playhead);
-
     // Avancer
     t.position++;
-
     if (t.position >= t.length) {
       t.position = 0;
     }
@@ -397,7 +388,6 @@ void processCC(uint8_t cc, uint8_t value) {
       for (int step = currentPage * 16;
           step < currentPage * 16 + 16;
           step++) {
-
         refreshTrackLED(index, step);
       }
 
@@ -481,18 +471,11 @@ void processMidiPacket(midiEventPacket_t &packet) {
   uint8_t data1 = packet.byte2;
   uint8_t data2 = packet.byte3;
 
-  // -------------------------
-  // NOTE ON
-  // -------------------------
-
   if (cin == MIDI_CIN_NOTE_ON) {
     processPad(data1, data2);
     return;
   }
 
-  // -------------------------
-  // CONTROL CHANGE
-  // -------------------------
   if (cin == MIDI_CIN_CONTROL_CHANGE) {
     Serial.printf(
       "CC: %d = %d\n",
@@ -502,10 +485,6 @@ void processMidiPacket(midiEventPacket_t &packet) {
     processCC(data1, data2);
     return;
   }
-
-  // -------------------------
-  // MIDI REALTIME
-  // -------------------------
 
   if (cin == MIDI_CIN_1BYTE_DATA) {
     switch (status) {
@@ -567,7 +546,6 @@ void updateLEDOutput() {
 // =====================================================
 // SETUP
 // =====================================================
-
 void setup() {
 
   Serial.begin(115200);
@@ -603,7 +581,6 @@ void setup() {
 // =====================================================
 // LOOP
 // =====================================================
-
 void loop() {
   midiEventPacket_t packet;
   while (MIDI.readPacket(&packet)) {
