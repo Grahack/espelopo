@@ -53,7 +53,6 @@ uint32_t lastHandshakeMillis = 0;
 bool playing = false;
 uint32_t midiTicks = 0;
 uint8_t currentPage = 0;
-uint16_t flashDuration = 40;
 
 bool beatLedActive = false;
 uint32_t beatLedStart = 0;
