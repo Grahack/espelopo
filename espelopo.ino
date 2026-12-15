@@ -255,7 +255,6 @@ uint32_t getSwingDelay() {
 }
 
 void advanceSequencer() {
-
   for (int i = 0; i < NUM_TRACKS; i++) {
     Track &t = tracks[i];
     // Mémoriser l'ancienne position
