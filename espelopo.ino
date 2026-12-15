@@ -1,7 +1,7 @@
 #include "USB.h"
 #include "USBMIDI.h"
 
-USBMIDI MIDI("doesn't work");
+USBMIDI MIDI("naming of the device doesn't work");
 
 // =====================================================
 // LAUNCHPAD CONFIGURATION
