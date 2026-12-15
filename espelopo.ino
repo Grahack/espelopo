@@ -36,7 +36,6 @@ bool padState[8][8];
 
 #define MIDI_CHANNEL 10
 
-#define CLOCK_PER_STEP 6
 #define CLOCK_PER_BEAT 24
 
 #define NOTE_DURATION_MS 80
@@ -49,6 +48,8 @@ bool padState[8][8];
 // =====================================================
 
 uint32_t lastHandshakeMillis = 0;
+
+uint8_t clockPerStep = 6;
 
 bool playing = false;
 uint32_t midiTicks = 0;
@@ -176,8 +177,14 @@ void triggerTrack(uint8_t index) {
 
 // Convertit un instrument et un pas en note MIDI Launchpad
 uint8_t getPadNote(uint8_t instrument, uint8_t step) {
-  uint8_t row = instrument + ((step%16) / 8) * 4;
-  uint8_t col = step % 8;
+  uint8_t spp = (clockPerStep == 8) ? 12 : 16;
+  uint8_t localStep = step % spp;
+  uint8_t row = instrument + (localStep / 6) * 4;
+  uint8_t col = localStep % 6;
+  if (clockPerStep != 8) {
+    row = instrument + (localStep / 8) * 4;
+    col = localStep % 8;
+  }
   return (8 - row) * 10 + col + 1;
 }
 
@@ -196,7 +203,8 @@ uint8_t getPadColor(uint8_t instrument, uint8_t step) {
 
   // Pas vide mais compris dans la longueur
   if (step < t.length) {
-    return step%16 <8 ? COLOR_LENGTH_1 : COLOR_LENGTH_2;
+    uint32_t spp = (clockPerStep == 8)? 12 : 16;
+    return (step % spp) < (spp / 2) ? COLOR_LENGTH_1 : COLOR_LENGTH_2;
   }
 
   // Hors longueur
@@ -235,7 +243,7 @@ void updateClockPeriod() {
 
 uint32_t getSwingDelay() {
   // Durée d'une double croche
-  float sixteenthDuration = clockPeriodMicros * CLOCK_PER_STEP;
+  float sixteenthDuration = clockPeriodMicros * clockPerStep;
   // Position de la double croche swingée :
   // 50 % = droit
   // 66,667 % = triolet
@@ -272,7 +280,7 @@ void advanceSequencer() {
 
 void scheduleSequencerStep() {
   // Une double croche sur deux est décalée
-  bool offbeat = (midiTicks / CLOCK_PER_STEP) % 2 == 1;
+  bool offbeat = (midiTicks / clockPerStep) % 2 == 1;
 
   if (swingAmount == 0 || !offbeat) {
     advanceSequencer();
@@ -330,10 +338,11 @@ void processPad(uint8_t note, uint8_t velocity) {
   uint8_t instrument = row % 4;
 
   // Première ou deuxième moitié de la page
-  uint8_t half = (row >= 4) ? 8 : 0;
-
-  // Numéro du pas global
-  uint8_t step = currentPage * 16 + half + col;
+  uint8_t stepsPerRow = (clockPerStep == 8) ? 6 : 8;
+  if (clockPerStep == 8 && col >= 6) return;
+  uint8_t half = (row >= 4) ? stepsPerRow : 0;
+  // Numéro du pas
+  uint8_t step = currentPage * (stepsPerRow * 2) + half + col;
 
   // Inversion de l'état
   tracks[instrument].steps[step] =
@@ -381,13 +390,15 @@ void processCC(uint8_t cc, uint8_t value) {
     case 4: {
 
       uint8_t index = cc - 1;
-      uint8_t newLength = constrain(value, 1, NUM_STEPS);
+      uint8_t stepsNum = (clockPerStep == 8) ? 24 : 32;
+      uint8_t newLength = constrain(value, 1, stepsNum);
       tracks[index].length = newLength;
       tracks[index].position %= newLength;
 
+      uint8_t spp = (clockPerStep == 8) ? 12 : 16;
       // Rafraîchir les LED de cette piste
-      for (int step = currentPage * 16;
-          step < currentPage * 16 + 16;
+      for (int step = currentPage * spp;
+          step < currentPage * spp + spp;
           step++) {
         refreshTrackLED(index, step);
       }
@@ -401,6 +412,21 @@ void processCC(uint8_t cc, uint8_t value) {
     case 5:
       swingAmount = value;
       Serial.printf("Swing = %d\n", swingAmount);
+      break;
+
+    case 6:
+      clockPerStep = value;
+      if (clockPerStep == 8) {
+        for (int row = 0; row < 8; row++) {
+          for (int col = 6; col < 8; col++) {
+            uint8_t note = (8 - row) * 10 + col + 1;
+            padState[row][col] = false;
+            setPadLED(note, COLOR_OFF);
+          }
+        }
+      }
+      refreshAllTrackLEDs();
+      Serial.printf("Step ticks = %d\n", clockPerStep);
       break;
   }
 }
@@ -417,8 +443,8 @@ void processClock() {
     beatLedStart = millis();
   }
 
-  // Avancement sur chaque double croche
-  if (midiTicks % CLOCK_PER_STEP == 0) {
+  // Avancement sur chaque step
+  if (midiTicks % clockPerStep == 0) {
     scheduleSequencerStep();
   }
 }
