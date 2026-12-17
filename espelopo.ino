@@ -196,13 +196,13 @@ uint8_t getPadColor(uint8_t instrument, uint8_t step) {
     return t.steps[step] ? COLOR_PLAY_ACTIVE : COLOR_PLAYHEAD;
   }
 
-  // Pas programmé
-  if (t.steps[step]) {
-    return COLOR_ON;
-  }
 
   // Pas vide mais compris dans la longueur
   if (step < t.length) {
+    // Pas programmé
+    if (t.steps[step]) {
+      return COLOR_ON;
+    }
     uint32_t spp = (clockPerStep == 8)? 12 : 16;
     return (step % spp) < (spp / 2) ? COLOR_LENGTH_1 : COLOR_LENGTH_2;
   }
@@ -365,6 +365,12 @@ void changePage(uint8_t page) {
   Serial.printf("PAGE %d\n", currentPage + 1);
 }
 
+void fillRandom(bool tableau[NUM_STEPS], uint8_t proportion) {
+    for (int i = 0; i < NUM_STEPS; i++) {
+        tableau[i] = (random(127) < proportion);
+    }
+}
+
 // =====================================================
 // MIDI EVENTS
 // =====================================================
@@ -426,6 +432,15 @@ void processCC(uint8_t cc, uint8_t value) {
       }
       refreshAllTrackLEDs();
       Serial.printf("Step ticks = %d\n", clockPerStep);
+      break;
+
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+      fillRandom(tracks[cc - 7].steps, value);
+      refreshAllTrackLEDs();
+      Serial.printf("Randomized track %d\n", cc - 7);
       break;
   }
 }
