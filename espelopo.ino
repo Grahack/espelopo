@@ -69,16 +69,17 @@ struct Track {
   uint8_t length;
   uint8_t position;
   uint8_t note;
+  uint8_t velo;
   bool noteActive;
   uint32_t noteStart;
   int8_t playhead;
 };
 
 Track tracks[NUM_TRACKS] = {
-  {{false}, 16, 0, 16, false, 0, -1}, // Ride
-  {{false}, 16, 0,  7, false, 0, -1}, // Hi-hat
-  {{false}, 16, 0,  3, false, 0, -1}, // Snare
-  {{false}, 16, 0,  1, false, 0, -1}  // Kick
+  {{false}, 16, 0, 7, 100, false, 0, -1}, // Hi-hat
+  {{false}, 16, 0, 3, 100, false, 0, -1}, // Snare
+  {{false}, 16, 0, 3,  50, false, 0, -1}, // Snare (ghost)
+  {{false}, 16, 0, 1, 100, false, 0, -1}  // Kick
 };
 
 int8_t previousPosition[NUM_TRACKS] = {-1, -1, -1, -1};
@@ -168,7 +169,7 @@ void triggerTrack(uint8_t index) {
   sendMidi3(
     0x90 + CHANNEL_M8,
     t.note,
-    100
+    t.velo
   );
 
   t.noteActive = true;
