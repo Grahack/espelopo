@@ -157,8 +157,8 @@ void initializeLaunchpad() {
     }
   }
 
-  // Left arrow ON
-  setButtonLED(LEFT_ARROW_CC, COLOR_PAGE);
+  setButtonLED(LEFT_ARROW_CC, COLOR_PAGE_ACTIVE);
+  setButtonLED(RIGHT_ARROW_CC, COLOR_PAGE_INACTIVE);
   Serial.println("Launchpad initialized");
 }
 
