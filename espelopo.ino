@@ -212,15 +212,17 @@ uint8_t getPadColor(uint8_t instrument, uint8_t step) {
 }
 
 void refreshTrackLED(uint8_t instrument, uint8_t step) {
-  if (step / 16 != currentPage) return;
+  uint32_t spp = (clockPerStep == 8)? 12 : 16;
+  if (step / spp != currentPage) return;
   uint8_t note = getPadNote(instrument, step);
   setPadLED(note, getPadColor(instrument, step));
 }
 
 void refreshAllTrackLEDs() {
+  uint32_t spp = (clockPerStep == 8)? 12 : 16;
   for (int instrument = 0; instrument < NUM_TRACKS; instrument++) {
-    for (int step = currentPage * 16;
-         step < currentPage * 16 + 16;
+    for (int step = currentPage * spp;
+         step < currentPage * spp + spp;
          step++) {
       refreshTrackLED(instrument, step);
     }
