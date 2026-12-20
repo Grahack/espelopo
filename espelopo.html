@@ -311,6 +311,17 @@ const ccStatus = $("ccStatus");
 
 const ccRows = $("ccRows");
 
+const CC_names = ["", // starts at 1
+"HH len",
+"SN len",
+"sn len",
+"K len",
+"Swing",
+"6/8",
+"HH rnd",
+"SN rnd",
+"sn rnd",
+"K rnd"]
 for (let i = 1; i <= 10; i++) {
   const row = document.createElement("div");
   row.className = "cc-row";
@@ -324,7 +335,7 @@ for (let i = 1; i <= 10; i++) {
       value="0" aria-label="CC value ${i}"
       class="cc-value-input">
 
-    <button class="cc-button">SEND CC</button>
+    <button class="cc-button">${CC_names[i]}</button>
   `;
 
   row.querySelector("button").addEventListener("click", () => {
