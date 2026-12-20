@@ -180,14 +180,19 @@ void triggerTrack(uint8_t index) {
 uint8_t getPadNote(uint8_t instrument, uint8_t step) {
   uint8_t spp = (clockPerStep == 8) ? 12 : 16;
   uint8_t localStep = step % spp;
-  uint8_t row = instrument + (localStep / 6) * 4;
-  uint8_t col = localStep % 6;
-  if (clockPerStep != 8) {
+  uint8_t row;
+  uint8_t col;
+  if (clockPerStep == 8) {
+    row = instrument + (localStep / 6) * 4;
+    col = (localStep % 6);
+    if (col >= 3) col++;
+  } else {
     row = instrument + (localStep / 8) * 4;
     col = localStep % 8;
   }
   return (8 - row) * 10 + col + 1;
 }
+
 
 uint8_t getPadColor(uint8_t instrument, uint8_t step) {
   Track &t = tracks[instrument];
@@ -212,6 +217,18 @@ uint8_t getPadColor(uint8_t instrument, uint8_t step) {
   return COLOR_OFF;
 }
 
+void clearUnusedColumns() {
+  if (clockPerStep != 8) return;
+  for (int row = 0; row < 8; row++) {
+    // Colonne 4
+    uint8_t note4 = (8 - row) * 10 + 4;
+    // Colonne 8
+    uint8_t note8 = (8 - row) * 10 + 8;
+    setPadLED(note4, COLOR_OFF);
+    setPadLED(note8, COLOR_OFF);
+  }
+}
+
 void refreshTrackLED(uint8_t instrument, uint8_t step) {
   uint32_t spp = (clockPerStep == 8)? 12 : 16;
   if (step / spp != currentPage) return;
@@ -228,6 +245,7 @@ void refreshAllTrackLEDs() {
       refreshTrackLED(instrument, step);
     }
   }
+  clearUnusedColumns();
 }
 
 void updateClockPeriod() {
@@ -341,9 +359,14 @@ void processPad(uint8_t note, uint8_t velocity) {
 
   // Première ou deuxième moitié de la page
   uint8_t stepsPerRow = (clockPerStep == 8) ? 6 : 8;
-  if (clockPerStep == 8 && col >= 6) return;
   uint8_t half = (row >= 4) ? stepsPerRow : 0;
-  // Numéro du pas
+
+  if (clockPerStep == 8) {
+    // Colonnes physiques 4 et 8 inutilisées
+    if (col == 3 || col == 7) return;
+    // Conversion colonne physique -> step logique
+    if (col > 3) col--;
+  }
   uint8_t step = currentPage * (stepsPerRow * 2) + half + col;
 
   // Inversion de l'état
@@ -424,15 +447,6 @@ void processCC(uint8_t cc, uint8_t value) {
 
     case 6:
       clockPerStep = value;
-      if (clockPerStep == 8) {
-        for (int row = 0; row < 8; row++) {
-          for (int col = 6; col < 8; col++) {
-            uint8_t note = (8 - row) * 10 + col + 1;
-            padState[row][col] = false;
-            setPadLED(note, COLOR_OFF);
-          }
-        }
-      }
       refreshAllTrackLEDs();
       Serial.printf("Step ticks = %d\n", clockPerStep);
       break;
