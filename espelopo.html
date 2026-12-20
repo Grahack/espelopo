@@ -1,0 +1,534 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIDI MASTER</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #111318;
+  color: #e8eaf0;
+  font-family: Arial, sans-serif;
+  padding: 24px 16px;
+}
+
+.container {
+  max-width: 700px;
+  margin: auto;
+}
+
+h1 {
+  font-size: 23px;
+  letter-spacing: 3px;
+  margin: 0 0 22px;
+}
+
+h2 {
+  font-size: 11px;
+  color: #9299a8;
+  letter-spacing: 2px;
+  margin: 0 0 17px;
+}
+
+.panel {
+  background: #1b1f27;
+  border: 1px solid #303642;
+  border-radius: 10px;
+  padding: 17px;
+  margin-bottom: 14px;
+}
+
+label {
+  display: block;
+  font-size: 11px;
+  color: #9da5b3;
+  margin-bottom: 6px;
+}
+
+select, input[type=number] {
+  width: 100%;
+  background: #11151c;
+  border: 1px solid #394150;
+  color: white;
+  padding: 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.device-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.status {
+  font-size: 11px;
+  color: #9299a8;
+  margin-top: 12px;
+}
+
+.status.active { color: #67e6a3; }
+
+/* COMPACT CLOCK */
+
+.clock-line {
+  display: grid;
+  grid-template-columns: 95px minmax(100px, 1fr) 85px 85px;
+  align-items: center;
+  gap: 12px;
+}
+
+.bpm-display {
+  font-size: 25px;
+  font-weight: bold;
+  color: #67e6a3;
+  white-space: nowrap;
+}
+
+.bpm-display small {
+  font-size: 11px;
+  color: #9299a8;
+}
+
+input[type=range] {
+  width: 100%;
+  accent-color: #67e6a3;
+  cursor: pointer;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.play {
+  background: #67e6a3;
+  color: #101812;
+}
+
+.stop {
+  background: #e85d68;
+  color: white;
+}
+
+.cc-button {
+  background: #6689f5;
+  color: white;
+  width: 100%;
+}
+
+button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+/* CC ROWS */
+
+.cc-header, .cc-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 100px;
+  gap: 10px;
+  align-items: center;
+}
+
+.cc-header {
+  margin-bottom: 7px;
+}
+
+.cc-header label {
+  margin: 0;
+}
+
+.cc-row {
+  margin-bottom: 8px;
+}
+
+.cc-row:last-child {
+  margin-bottom: 0;
+}
+
+.cc-number {
+  color: #9da5b3;
+  font-size: 11px;
+}
+
+.channel-line {
+  margin-top: 15px;
+  max-width: 180px;
+}
+
+.footer {
+  font-size: 10px;
+  color: #697180;
+  text-align: center;
+  margin-top: 20px;
+}
+
+@media(max-width: 520px) {
+  .clock-line {
+    grid-template-columns: 75px 1fr 65px 65px;
+    gap: 6px;
+  }
+
+  .bpm-display { font-size: 21px; }
+
+  button { padding: 10px 5px; font-size: 10px; }
+
+  .cc-header, .cc-row {
+    grid-template-columns: 1fr 1fr 75px;
+    gap: 6px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>MIDI MASTER</h1>
+
+<!-- MIDI DEVICES -->
+
+<div class="panel">
+  <h2>MIDI DEVICES</h2>
+
+  <div class="device-grid">
+    <div>
+      <label>MIDI INPUT</label>
+      <select id="midiIn">
+        <option value="">Aucun périphérique</option>
+      </select>
+    </div>
+
+    <div>
+      <label>MIDI OUTPUT</label>
+      <select id="midiOut">
+        <option value="">Aucun périphérique</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="status" id="deviceStatus">
+    Connexion MIDI en attente...
+  </div>
+</div>
+
+<!-- MIDI CLOCK -->
+
+<div class="panel">
+  <h2>MIDI CLOCK · 24 PPQ</h2>
+
+  <div class="clock-line">
+
+    <div class="bpm-display">
+      <span id="bpmValue">120</span>
+      <small>BPM</small>
+    </div>
+
+    <input
+      type="range"
+      id="bpmSlider"
+      min="40"
+      max="240"
+      value="120"
+    >
+
+    <button class="play" id="playButton" disabled>
+      ▶ PLAY
+    </button>
+
+    <button class="stop" id="stopButton" disabled>
+      ■ STOP
+    </button>
+
+  </div>
+
+  <div class="status" id="clockStatus">
+    CLOCK STOPPED
+  </div>
+</div>
+
+<!-- CONTROL CHANGE -->
+
+<div class="panel">
+  <h2>CONTROL CHANGE</h2>
+
+  <div class="cc-header">
+    <label>CC NUMBER</label>
+    <label>VALUE</label>
+    <label></label>
+  </div>
+
+  <div id="ccRows"></div>
+
+  <div class="channel-line">
+    <label>MIDI CHANNEL</label>
+    <select id="midiChannel">
+      <option value="1">Channel 1</option>
+      <option value="2">Channel 2</option>
+      <option value="3">Channel 3</option>
+      <option value="4">Channel 4</option>
+      <option value="5">Channel 5</option>
+      <option value="6">Channel 6</option>
+      <option value="7">Channel 7</option>
+      <option value="8">Channel 8</option>
+      <option value="9">Channel 9</option>
+      <option value="10">Channel 10</option>
+      <option value="11">Channel 11</option>
+      <option value="12">Channel 12</option>
+      <option value="13">Channel 13</option>
+      <option value="14">Channel 14</option>
+      <option value="15">Channel 15</option>
+      <option value="16">Channel 16</option>
+    </select>
+  </div>
+
+  <div class="status" id="ccStatus">
+    En attente de commandes CC.
+  </div>
+</div>
+
+<div class="footer">
+  WEB MIDI MASTER · 24 PPQ
+</div>
+
+</div>
+
+<script>
+let midiAccess = null;
+let clockTimer = null;
+let clockRunning = false;
+let nextClockTime = 0;
+let clockInterval = 0;
+
+const $ = id => document.getElementById(id);
+
+const midiIn = $("midiIn");
+const midiOut = $("midiOut");
+const bpmSlider = $("bpmSlider");
+const bpmValue = $("bpmValue");
+const playButton = $("playButton");
+const stopButton = $("stopButton");
+const ccStatus = $("ccStatus");
+
+// CREATE 10 CC ROWS
+
+const ccRows = $("ccRows");
+
+for (let i = 1; i <= 10; i++) {
+  const row = document.createElement("div");
+  row.className = "cc-row";
+
+  row.innerHTML = `
+    <input type="number" min="0" max="127"
+      value="${i}" aria-label="CC number ${i}"
+      class="cc-number-input">
+
+    <input type="number" min="0" max="127"
+      value="0" aria-label="CC value ${i}"
+      class="cc-value-input">
+
+    <button class="cc-button">SEND CC</button>
+  `;
+
+  row.querySelector("button").addEventListener("click", () => {
+    sendCC(
+      row.querySelector(".cc-number-input").value,
+      row.querySelector(".cc-value-input").value
+    );
+  });
+
+  ccRows.appendChild(row);
+}
+
+// MIDI INITIALIZATION
+
+async function initMIDI() {
+  if (!navigator.requestMIDIAccess) {
+    $("deviceStatus").textContent =
+      "Web MIDI indisponible. Utilisez Chrome ou Edge.";
+    return;
+  }
+
+  try {
+    midiAccess = await navigator.requestMIDIAccess();
+    refreshDevices();
+    midiAccess.onstatechange = refreshDevices;
+    $("deviceStatus").textContent = "MIDI connecté.";
+  } catch (error) {
+    $("deviceStatus").textContent =
+      "Erreur MIDI : " + error.message;
+  }
+}
+
+// DEVICES
+
+function getOutput() {
+  return midiAccess?.outputs.get(midiOut.value) || null;
+}
+
+function refreshDevices() {
+  const oldIn = midiIn.value;
+  const oldOut = midiOut.value;
+
+  midiIn.innerHTML = '<option value="">Aucun périphérique</option>';
+  midiOut.innerHTML = '<option value="">Aucun périphérique</option>';
+
+  for (const input of midiAccess.inputs.values()) {
+    midiIn.add(new Option(input.name, input.id));
+  }
+
+  for (const output of midiAccess.outputs.values()) {
+    midiOut.add(new Option(output.name, output.id));
+  }
+
+  if ([...midiAccess.inputs.keys()].includes(oldIn))
+    midiIn.value = oldIn;
+
+  if ([...midiAccess.outputs.keys()].includes(oldOut))
+    midiOut.value = oldOut;
+
+  updateButtons();
+}
+
+function updateButtons() {
+  const connected = !!getOutput();
+
+  playButton.disabled = !connected || clockRunning;
+  stopButton.disabled = !connected || !clockRunning;
+
+  document.querySelectorAll(".cc-button").forEach(button => {
+    button.disabled = !connected;
+  });
+}
+
+midiOut.addEventListener("change", () => {
+  if (clockRunning) stopClock();
+  updateButtons();
+});
+
+// BPM
+
+bpmSlider.addEventListener("input", () => {
+  bpmValue.textContent = bpmSlider.value;
+  updateClockInterval();
+});
+
+function updateClockInterval() {
+  clockInterval = 60000 / (Number(bpmSlider.value) * 24);
+}
+
+// MIDI CLOCK
+
+function sendClock() {
+  const output = getOutput();
+  if (!output || !clockRunning) return;
+
+  const now = performance.now();
+
+  output.send([0xF8]);
+
+  nextClockTime += clockInterval;
+
+  if (nextClockTime < now - clockInterval) {
+    nextClockTime = now + clockInterval;
+  }
+
+  scheduleClock();
+}
+
+function scheduleClock() {
+  if (!clockRunning) return;
+
+  const delay = Math.max(0, nextClockTime - performance.now());
+
+  clockTimer = setTimeout(sendClock, delay);
+}
+
+function startClock() {
+  const output = getOutput();
+  if (!output || clockRunning) return;
+
+  updateClockInterval();
+
+  output.send([0xFA]); // MIDI START
+
+  clockRunning = true;
+  nextClockTime = performance.now() + clockInterval;
+
+  scheduleClock();
+
+  $("clockStatus").textContent = "● CLOCK RUNNING";
+  $("clockStatus").classList.add("active");
+
+  updateButtons();
+}
+
+function stopClock() {
+  if (!clockRunning) return;
+
+  const output = getOutput();
+
+  clockRunning = false;
+  clearTimeout(clockTimer);
+
+  if (output) output.send([0xFC]); // MIDI STOP
+
+  $("clockStatus").textContent = "CLOCK STOPPED";
+  $("clockStatus").classList.remove("active");
+
+  updateButtons();
+}
+
+playButton.addEventListener("click", startClock);
+stopButton.addEventListener("click", stopClock);
+
+// SEND CC
+
+function sendCC(ccInput, valueInput) {
+  const output = getOutput();
+
+  if (!output) return;
+
+  const cc = Number(ccInput);
+  const value = Number(valueInput);
+  const channel = Number($("midiChannel").value);
+
+  if (
+    !Number.isInteger(cc) || cc < 0 || cc > 127 ||
+    !Number.isInteger(value) || value < 0 || value > 127
+  ) {
+    ccStatus.textContent =
+      "Erreur : CC et Value doivent être entre 0 et 127.";
+    return;
+  }
+
+  output.send([
+    0xB0 + channel - 1,
+    cc,
+    value
+  ]);
+
+  ccStatus.textContent =
+    `CC ${cc} → ${value} · Channel ${channel} envoyé.`;
+}
+
+// INIT
+
+initMIDI();
+updateClockInterval();
+
+</script>
+</body>
+</html>
+
