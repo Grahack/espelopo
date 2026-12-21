@@ -307,6 +307,25 @@ const playButton = $("playButton");
 const stopButton = $("stopButton");
 const ccStatus = $("ccStatus");
 
+function default_value(i) {
+  switch(i) {
+    case 5:  // swing
+      return 80;
+    case 6:  // ticks per step
+      return 8;
+    case 7:  // hi-hat
+      return 70;
+    case 8:  // snare
+      return 40;
+    case 9:  // ghost
+      return 20;
+    case 10:  // kick
+      return 40;
+    default:  // length of tracks
+      return 12;
+  }
+}
+
 // CREATE 10 CC ROWS
 
 const ccRows = $("ccRows");
@@ -353,7 +372,7 @@ for (let i = 1; i <= 10; i++) {
       class="cc-number-input">
 
     <input type="number" min="0" max="127"
-      value="0" aria-label="CC value ${i}"
+      value="${default_value(i)}" aria-label="CC value ${i}"
       class="cc-value-input">
 
     <button class="cc-button">${CC_names[i]}</button>
