@@ -310,6 +310,27 @@ const ccStatus = $("ccStatus");
 // CREATE 10 CC ROWS
 
 const ccRows = $("ccRows");
+const lengths_row = document.createElement("div");
+lengths_row.className = "cc-row";
+lengths_row.innerHTML = `
+  <input disabled
+    class="cc-number-input">
+
+  <input type="number" min="0" max="127"
+    value="12" aria-label="All lenghts"
+    class="cc-value-input">
+
+  <button class="cc-button">All lengths</button>
+`;
+
+lengths_row.querySelector("button").addEventListener("click", () => {
+  const val = lengths_row.querySelector(".cc-value-input").value;
+  sendCC(1, val);
+  sendCC(2, val);
+  sendCC(3, val);
+  sendCC(4, val);
+});
+ccRows.appendChild(lengths_row);
 
 const CC_names = ["", // starts at 1
 "HH len",
