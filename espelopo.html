@@ -321,6 +321,16 @@ function default_value(i) {
       return 20;
     case 10:  // kick
       return 40;
+    case 11:  // rotate hi-hat
+      return 64;
+    case 12:  // rotate snare
+      return 64;
+    case 13:  // rotate ghost
+      return 64;
+    case 14:  // rotate kick
+      return 64;
+    case 15:  // rotate all
+      return 64;
     default:  // length of tracks
       return 12;
   }
@@ -361,8 +371,13 @@ const CC_names = ["", // starts at 1
 "HH rnd",
 "SN rnd",
 "sn rnd",
-"K rnd"]
-for (let i = 1; i <= 10; i++) {
+"K rnd",
+"HH rot",
+"SN rot",
+"sn rot",
+"K rot",
+"All rot"]
+for (let i = 1; i <= CC_names.length - 1; i++) {
   const row = document.createElement("div");
   row.className = "cc-row";
 

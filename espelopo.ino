@@ -467,7 +467,7 @@ void processCC(uint8_t cc, uint8_t value) {
     case 13:
     case 14: {
       Track &t = tracks[cc - 11];
-      permutation_circulaire(t.steps, t.length, value, sizeof(t.steps[0]));
+      permutation_circulaire(t.steps, t.length, value-64, sizeof(t.steps[0]));
       refreshAllTrackLEDs();
       Serial.printf("Rotated track %d of %d steps\n", cc - 11, value);
       break;
@@ -475,7 +475,7 @@ void processCC(uint8_t cc, uint8_t value) {
     case 15:
       for (int i = 0; i < 4; i++) {
         Track &t = tracks[i];
-        permutation_circulaire(t.steps, t.length, value, sizeof(t.steps[0]));
+        permutation_circulaire(t.steps, t.length, value-64, sizeof(t.steps[0]));
       }
       refreshAllTrackLEDs();
       Serial.printf("Rotated all tracks of %d steps\n", value);
