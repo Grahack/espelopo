@@ -1,5 +1,8 @@
 #include "USB.h"
 #include "USBMIDI.h"
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 
 USBMIDI MIDI("naming of the device doesn't work");
 
@@ -459,6 +462,25 @@ void processCC(uint8_t cc, uint8_t value) {
       refreshAllTrackLEDs();
       Serial.printf("Randomized track %d\n", cc - 7);
       break;
+
+    case 11:
+    case 12:
+    case 13:
+    case 14: {
+      Track &t = tracks[cc - 11];
+      permutation_circulaire(t.steps, t.length, value, sizeof(t.steps[0]));
+      refreshAllTrackLEDs();
+      Serial.printf("Rotated track %d of %d steps\n", cc - 11, value);
+      break;
+    }
+    case 15:
+      for (int i = 0; i < 4; i++) {
+        Track &t = tracks[i];
+        permutation_circulaire(t.steps, t.length, value, sizeof(t.steps[0]));
+      }
+      refreshAllTrackLEDs();
+      Serial.printf("Rotated all tracks of %d steps\n", value);
+      break;
   }
 }
 
@@ -594,6 +616,58 @@ void updateLEDOutput() {
       return;
     }
   }
+}
+
+void permutation_circulaire(void *tableau,
+                            size_t n,
+                            ptrdiff_t decalage,
+                            size_t taille_element)
+{
+    if (tableau == NULL || n < 2 || taille_element == 0)
+      return;
+
+    // Normalisation du décalage
+    ptrdiff_t d = decalage % (ptrdiff_t)n;
+    if (d < 0) d += n;
+    if (d == 0) return;
+
+    char *t = (char *)tableau;
+    char *tmp = (char *)malloc(taille_element);
+    if (tmp == NULL) return;
+
+    // Inversion de l'ensemble du tableau
+    for (size_t i = 0; i < n / 2; i++) {
+      memcpy(tmp, t + i * taille_element, taille_element);
+      memcpy(t + i * taille_element,
+             t + (n - 1 - i) * taille_element,
+             taille_element);
+      memcpy(t + (n - 1 - i) * taille_element,
+             tmp, taille_element);
+    }
+
+    // Inversion des d premiers éléments
+    for (size_t i = 0; i < (size_t)d / 2; i++) {
+      memcpy(tmp, t + i * taille_element, taille_element);
+      memcpy(t + i * taille_element,
+             t + ((size_t)d - 1 - i) * taille_element,
+             taille_element);
+      memcpy(t + ((size_t)d - 1 - i) * taille_element,
+             tmp, taille_element);
+    }
+
+    // Inversion des éléments restants
+    for (size_t i = 0; i < (n - (size_t)d) / 2; i++) {
+      size_t debut = (size_t)d;
+      size_t fin = n - 1;
+      memcpy(tmp, t + (debut + i) * taille_element,
+             taille_element);
+      memcpy(t + (debut + i) * taille_element,
+             t + (fin - i) * taille_element,
+             taille_element);
+      memcpy(t + (fin - i) * taille_element,
+             tmp, taille_element);
+    }
+    free(tmp);
 }
 
 // =====================================================
