@@ -422,7 +422,6 @@ void processCC(uint8_t cc, uint8_t value) {
     case 2:
     case 3:
     case 4: {
-
       uint8_t index = cc - 1;
       uint8_t stepsNum = (clockPerStep == 8) ? 24 : 32;
       uint8_t newLength = constrain(value, 1, stepsNum);
