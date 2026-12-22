@@ -426,7 +426,11 @@ function refreshDevices() {
   }
 
   for (const output of midiAccess.outputs.values()) {
-    midiOut.add(new Option(output.name, output.id));
+    const out = new Option(output.name, output.id);
+    if (out.innerHTML.slice(0,3) == "ESP") {
+      out.selected = true;
+    }
+    midiOut.add(out);
   }
 
   if ([...midiAccess.inputs.keys()].includes(oldIn))
