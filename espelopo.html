@@ -303,99 +303,61 @@ const playButton = $("playButton");
 const stopButton = $("stopButton");
 const ccStatus = $("ccStatus");
 
-function default_value(i) {
-  switch(i) {
-    case 5:  // swing
-      return 70;
-    case 6:  // ticks per step
-      return 8;
-    case 7:  // hi-hat
-      return 70;
-    case 8:  // snare
-      return 40;
-    case 9:  // ghost
-      return 20;
-    case 10:  // kick
-      return 40;
-    case 11:  // rotate hi-hat
-      return 64;
-    case 12:  // rotate snare
-      return 64;
-    case 13:  // rotate ghost
-      return 64;
-    case 14:  // rotate kick
-      return 64;
-    case 15:  // rotate all
-      return 64;
-    default:  // length of tracks
-      return 12;
-  }
-}
-
-// CREATE 10 CC ROWS
+// CREATE ROWS
 
 const ccRows = $("ccRows");
-const lengths_row = document.createElement("div");
-lengths_row.className = "cc-row";
-lengths_row.innerHTML = `
-  <input disabled
-    class="cc-number-input">
 
-  <input type="number" min="0" max="127"
-    value="12" aria-label="All lenghts"
-    class="cc-value-input">
+const controls = [
+// name, CC (-1 is disabled) , default value
+{name:"All len", cc:-1, default:12},
+{name:"Swing", cc:5, default:72},
+{name:"6/8", cc:6, default:8},
+{name:"All rot", cc:15, default:64},
+{name:"HH len", cc:1, default:12},
+{name:"SN len", cc:2, default:12},
+{name:"sn len", cc:3, default:12},
+{name:"K len", cc:4, default:12},
+{name:"HH rnd", cc:7, default:70},
+{name:"SN rnd", cc:8, default:40},
+{name:"sn rnd", cc:9, default:20},
+{name:"K rnd", cc:10, default:40},
+{name:"HH rot", cc:11, default:64},
+{name:"SN rot", cc:12, default:64},
+{name:"sn rot", cc:13, default:64},
+{name:"K rot", cc:14, default:64}]
 
-  <button class="cc-button">All lengths</button>
-`;
-
-lengths_row.querySelector("button").addEventListener("click", () => {
-  const val = lengths_row.querySelector(".cc-value-input").value;
-  sendCC(1, val);
-  sendCC(2, val);
-  sendCC(3, val);
-  sendCC(4, val);
-});
-ccRows.appendChild(lengths_row);
-
-const CC_names = ["", // starts at 1
-"HH len",
-"SN len",
-"sn len",
-"K len",
-"Swing",
-"6/8",
-"HH rnd",
-"SN rnd",
-"sn rnd",
-"K rnd",
-"HH rot",
-"SN rot",
-"sn rot",
-"K rot",
-"All rot"]
-for (let i = 1; i <= CC_names.length - 1; i++) {
+for (let i = 0; i <= controls.length - 1; i++) {
   const row = document.createElement("div");
   row.className = "cc-row";
 
   row.innerHTML = `
     <input type="number" min="0" max="127"
-      value="${i}" aria-label="CC number ${i}"
+      value="${controls[i].cc}" aria-label="CC number ${controls[i].cc}"
       class="cc-number-input">
 
     <input type="number" min="0" max="127"
-      value="${default_value(i)}" aria-label="CC value ${i}"
+      value="${controls[i].default}" aria-label="CC value ${i}"
       class="cc-value-input">
 
-    <button class="cc-button">${CC_names[i]}</button>
+    <button class="cc-button">${controls[i].name}</button>
   `;
 
-  row.querySelector("button").addEventListener("click", () => {
-    sendCC(
-      row.querySelector(".cc-number-input").value,
-      row.querySelector(".cc-value-input").value
-    );
-  });
-
+  if (controls[i].name == "All len") {
+    row.querySelector("button").addEventListener("click", () => {
+      const val = row.querySelector(".cc-value-input").value;
+      sendCC(1, val);
+      sendCC(2, val);
+      sendCC(3, val);
+      sendCC(4, val);
+    });
+  } else {
+    row.querySelector("button").addEventListener("click", () => {
+      sendCC(
+        row.querySelector(".cc-number-input").value,
+        row.querySelector(".cc-value-input").value
+      );
+    });
+  }
   ccRows.appendChild(row);
 }
 
