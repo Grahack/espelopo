@@ -17,7 +17,7 @@ body {
 }
 
 .container {
-  max-width: 700px;
+  max-width: 800px;
   margin: auto;
 }
 
@@ -133,27 +133,25 @@ button:disabled {
 
 /* CC ROWS */
 
-.cc-header, .cc-row {
+/* CC GRID : 4 COLONNES */
+
+#ccRows {
   display: grid;
-  grid-template-columns: 1fr 1fr 100px;
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
-  align-items: center;
-}
-
-.cc-header {
-  margin-bottom: 7px;
-}
-
-.cc-header label {
-  margin: 0;
 }
 
 .cc-row {
-  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: 0.8fr 0.8fr 1.2fr;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 0;
 }
 
-.cc-row:last-child {
-  margin-bottom: 0;
+.cc-row:first-child input:disabled {
+  width: 0px;
+  display: none;
 }
 
 .cc-number {
@@ -183,9 +181,13 @@ button:disabled {
 
   button { padding: 10px 5px; font-size: 10px; }
 
-  .cc-header, .cc-row {
-    grid-template-columns: 1fr 1fr 75px;
-    gap: 6px;
+  #ccRows {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .cc-row {
+    grid-template-columns: 0.8fr 0.8fr 1.2fr;
+    gap: 4px;
   }
 }
 </style>
@@ -229,12 +231,6 @@ button:disabled {
 
 <div class="panel">
   <h2>CONTROL CHANGE</h2>
-
-  <div class="cc-header">
-    <label>CC NUMBER</label>
-    <label>VALUE</label>
-    <label></label>
-  </div>
 
   <div id="ccRows"></div>
 
