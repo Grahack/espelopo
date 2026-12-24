@@ -1,8 +1,8 @@
-#include "USB.h"
-#include "USBMIDI.h"
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "USB.h"
+#include "USBMIDI.h"
 
 USBMIDI MIDI("naming of the device doesn't work");
 
