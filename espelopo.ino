@@ -638,9 +638,13 @@ void processCC(uint8_t cc, uint8_t value) {
       break;
 
     case 6:
-      clockPerStep = value;
-      refreshAllTrackLEDs();
-      Serial.printf("Step ticks = %d\n", clockPerStep);
+      if (value == 6 || value == 8) {
+        clockPerStep = value;
+        refreshAllTrackLEDs();
+        Serial.printf("Step ticks = %d\n", clockPerStep);
+      } else {
+        Serial.printf("Invalid step ticks (%d)\n", value);
+      }
       break;
 
     case 7:
