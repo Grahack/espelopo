@@ -107,8 +107,17 @@ public:
 
   bool begin() {
     if (!LittleFS.begin(false)) {
-      Serial.println("Erreur montage LittleFS");
+      Serial.println("Erreur dans begin (LittleFS)");
       return false;
+      // Replace the line above by the ones below
+      // if you want to format the FS when there is an error
+      // if (!LittleFS.begin(true)) {
+      //   Serial.println("Erreur begin LittleFS");
+      //   return false;
+      // } else {
+      //   Serial.println("Formattage LittleFS");
+      //   return true;
+      // }
     }
     if (!LittleFS.exists("/presets")) {
       if (!LittleFS.mkdir("/presets"))
