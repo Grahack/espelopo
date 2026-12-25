@@ -99,7 +99,7 @@ uint8_t pendingButtonColor[128] = {0};
 // =====================================================
 
 #define PRESET_SIZE 22
-#define MAX_PRESETS 255
+#define MAX_PRESETS 127  // from 1 to 127
 
 class PresetStorage {
 
@@ -218,20 +218,24 @@ public:
   }
 
   bool save(
-    uint8_t index,
+    uint8_t index,  // 0 is for saving after the last preset
     const Track tracks[NUM_TRACKS],
     uint8_t swing,
     uint8_t ticks
   ) {
-    if (index > count() + 1) {
-      Serial.println("Preset index out of range");
+    if (index > MAX_PRESETS) {
+      Serial.printf("Preset index out of range %d\n", index);
+      return false;
+    }
+
+    uint8_t presets_count = count();
+
+    if (index > presets_count + 1) {
+      Serial.printf("Preset too high (%d > %d + 1)\n", index, presets_count);
       return false;
     }
     if (index == 0)
-      index = count() + 1;
-
-    if (index >= MAX_PRESETS)
-      return false;
+      index = presets_count + 1;
 
     // Vérification des données
     for (int t = 0; t < NUM_TRACKS; t++) {
@@ -248,36 +252,51 @@ public:
 
     // Ecriture du preset
     File f = LittleFS.open(name, "w");
-    if (!f) return false;
-
+    if (!f) {
+      Serial.println("Could not open the preset file");
+      return false;
+    }
     bool ok = f.write(buffer, PRESET_SIZE) == PRESET_SIZE;
     f.close();
 
-    if (!ok) return false;
+    if (!ok) {
+      Serial.println("Preset file write didn't go well");
+      return false;
+    }
 
     // Mise à jour du compteur après écriture
-    File c = LittleFS.open("/presets/count.dat", "w");
-    if (!c) return false;
+    if (index == presets_count + 1) {
+      File c = LittleFS.open("/presets/count.dat", "w");
+      if (!c) {
+        Serial.println("Could not open the count file");
+        return false;
+      }
 
-    uint8_t newCount = index;
-    ok = c.write(&newCount, 1) == 1;
-    c.close();
+      uint8_t newCount = index;
+      ok = c.write(&newCount, 1) == 1;
+      c.close();
 
-    return ok;
+      if (!ok) {
+        Serial.println("Count file write didn't go well");
+      }
+      return ok;
+    }
   }
 
   bool load(
-    uint8_t index,
+    uint8_t index,  // 0 is for loading the last preset in the files
     Track tracks[NUM_TRACKS],
     uint8_t* swing,
     uint8_t* ticks
   ) {
-    if (index > count()) {
+    uint8_t presets_count = count();
+
+    if (index > presets_count) {
       Serial.println("Preset index out of range");
       return false;
     }
     if (index == 0)
-      index = count();
+      index = presets_count;
     char name[32];
     filename(index, name);
     File f = LittleFS.open(name, "r");
