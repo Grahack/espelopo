@@ -689,6 +689,35 @@ void processCC(uint8_t cc, uint8_t value) {
       refreshAllTrackLEDs();
       Serial.printf("Rotated all tracks of %d steps\n", value);
       break;
+
+    case 20:
+      // switch off all the notes
+      for (int i = 0; i < NUM_TRACKS; i++) {
+        Track &t = tracks[i];
+
+        if (t.noteActive) {
+          sendMidi3(0x80 + CHANNEL_M8, t.note, 0);
+          t.noteActive = false;
+        }
+      }
+      // actual loading
+      if (presets.load(value, tracks, &swingAmount, &clockPerStep)) {
+        refreshAllTrackLEDs();
+        Serial.printf("Loaded preset %d\n",
+                      value == 0 ? presets.count() : value);
+      } else {
+        Serial.println("Preset load error");
+      }
+      break;
+
+    case 21:
+      if (presets.save(value, tracks, swingAmount, clockPerStep)) {
+        Serial.printf("Saved to preset %d\n",
+                      value == 0 ? presets.count() : value);
+      } else {
+        Serial.println("Preset save error");
+      }
+      break;
   }
 }
 
