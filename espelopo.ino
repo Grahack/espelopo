@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include <LittleFS.h>
 #include "USB.h"
 #include "USBMIDI.h"
 
@@ -92,6 +93,195 @@ bool pendingPadLED[128] = {false};
 uint8_t pendingPadColor[128] = {0};
 bool pendingButtonLED[128] = {false};
 uint8_t pendingButtonColor[128] = {0};
+
+// =====================================================
+// STORAGE
+// =====================================================
+
+#define PRESET_SIZE 22
+#define MAX_PRESETS 255
+
+class PresetStorage {
+
+public:
+
+  bool begin() {
+    if (!LittleFS.begin(false)) {
+      Serial.println("Erreur montage LittleFS");
+      return false;
+    }
+    if (!LittleFS.exists("/presets")) {
+      if (!LittleFS.mkdir("/presets"))
+        return false;
+    }
+    if (!LittleFS.exists("/presets/count.dat")) {
+      File f = LittleFS.open("/presets/count.dat", "w");
+      if (!f) return false;
+      uint8_t zero = 0;
+      bool ok = f.write(&zero, 1) == 1;
+      f.close();
+      if (!ok) return false;
+    }
+    return true;
+  }
+
+  uint8_t count() {
+    File f = LittleFS.open("/presets/count.dat", "r");
+    if (!f) return 0;
+    uint8_t n = 0;
+    if (f.read(&n, 1) != 1)
+      n = 0;
+    f.close();
+    return n;
+  }
+
+  void filename(uint8_t index, char* name) {
+    sprintf(name, "/presets/%03u.dat", index);
+  }
+
+  void encode(
+    const Track tracks[NUM_TRACKS],
+    uint8_t swing,
+    uint8_t ticks,
+    uint8_t* buffer
+  ) {
+    memset(buffer, 0, PRESET_SIZE);
+
+    uint16_t pos = 0;
+
+    // Steps : 128 bits = 16 octets
+    for (int t = 0; t < NUM_TRACKS; t++) {
+      for (int s = 0; s < 32; s++) {
+        if (tracks[t].steps[s])
+          buffer[pos / 8] |= (1 << (pos % 8));
+
+        pos++;
+      }
+    }
+
+    // Length : 4 octets
+    for (int t = 0; t < NUM_TRACKS; t++) {
+      buffer[16 + t] = tracks[t].length;
+    }
+
+    buffer[20] = swing;
+    buffer[21] = ticks;
+  }
+
+  bool decode(
+    const uint8_t* buffer,
+    Track tracks[NUM_TRACKS],
+    uint8_t* swing,
+    uint8_t* ticks
+  ) {
+    uint16_t pos = 0;
+
+    // Steps
+    for (int t = 0; t < NUM_TRACKS; t++) {
+      for (int s = 0; s < 32; s++) {
+        tracks[t].steps[s] =
+          (buffer[pos / 8] >> (pos % 8)) & 1;
+        pos++;
+      }
+    }
+
+    // Length
+    for (int t = 0; t < NUM_TRACKS; t++) {
+      uint8_t length = buffer[16 + t];
+
+      if (length < 1 || length > 32)
+        return false;
+
+      tracks[t].length = length;
+    }
+
+    *swing = buffer[20];
+    *ticks = buffer[21];
+
+    // Réinitialisation des états de lecture
+    for (int t = 0; t < NUM_TRACKS; t++) {
+      tracks[t].position = 0;
+      tracks[t].noteActive = false;
+      tracks[t].noteStart = 0;
+      tracks[t].playhead = -1;
+    }
+    return true;
+  }
+
+  bool save(
+    uint8_t index,
+    const Track tracks[NUM_TRACKS],
+    uint8_t swing,
+    uint8_t ticks
+  ) {
+    if (index == 0)
+      index = count() + 1;
+
+    if (index >= MAX_PRESETS)
+      return false;
+
+    // Vérification des données
+    for (int t = 0; t < NUM_TRACKS; t++) {
+      if (tracks[t].length < 1 || tracks[t].length > 32)
+        return false;
+    }
+
+    uint8_t buffer[PRESET_SIZE];
+
+    encode(tracks, swing, ticks, buffer);
+
+    char name[32];
+    filename(index, name);
+
+    // Ecriture du preset
+    File f = LittleFS.open(name, "w");
+    if (!f) return false;
+
+    bool ok = f.write(buffer, PRESET_SIZE) == PRESET_SIZE;
+    f.close();
+
+    if (!ok) return false;
+
+    // Mise à jour du compteur après écriture
+    File c = LittleFS.open("/presets/count.dat", "w");
+    if (!c) return false;
+
+    uint8_t newCount = index;
+    ok = c.write(&newCount, 1) == 1;
+    c.close();
+
+    return ok;
+  }
+
+  bool load(
+    uint8_t index,
+    Track tracks[NUM_TRACKS],
+    uint8_t* swing,
+    uint8_t* ticks
+  ) {
+    if (index > count())
+      return false;
+    if (index == 0)
+      index = count();
+    char name[32];
+    filename(index, name);
+    File f = LittleFS.open(name, "r");
+    if (!f) return false;
+    if (f.size() != PRESET_SIZE) {
+      f.close();
+      return false;
+    }
+
+    uint8_t buffer[PRESET_SIZE];
+    bool ok = f.read(buffer, PRESET_SIZE) == PRESET_SIZE;
+    f.close();
+    if (!ok) return false;
+
+    return decode(buffer, tracks, swing, ticks);
+  }
+};
+
+PresetStorage presets;
 
 // =====================================================
 // MIDI OUTPUT
@@ -680,6 +870,16 @@ void setup() {
 
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, LOW);
+
+  // Initialisation du stockage des presets
+  if (!presets.begin()) {
+    Serial.println("ERREUR LittleFS !");
+  } else {
+    Serial.printf(
+      "%u presets disponibles\n",
+      presets.count()
+    );
+  }
   
   Serial.println();
   Serial.println("ESP32-S3 MIDI SEQUENCER");
@@ -699,6 +899,10 @@ void setup() {
   delay(100);
 
   initializeLaunchpad();
+  // load last preset
+  if (presets.count() > 0) {
+    presets.load(0, tracks, &swingAmount, &clockPerStep);
+  }
   refreshAllTrackLEDs();
   updatePageLEDs();
   Serial.println("USB MIDI READY");
