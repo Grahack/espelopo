@@ -272,8 +272,10 @@ public:
     uint8_t* swing,
     uint8_t* ticks
   ) {
-    if (index > count())
+    if (index > count()) {
+      Serial.println("Preset index out of range");
       return false;
+    }
     if (index == 0)
       index = count();
     char name[32];
