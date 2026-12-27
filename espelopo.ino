@@ -939,6 +939,16 @@ void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, LOW);
 
+  delay(500);
+
+  // PSRAM tests
+  Serial.printf("PSRAM detectee : %s\n",
+                psramFound() ? "OUI" : "NON");
+  Serial.printf("PSRAM totale : %u octets\n",
+                ESP.getPsramSize());
+  Serial.printf("PSRAM libre : %u octets\n",
+                ESP.getFreePsram());
+
   // Initialisation du stockage des presets
   if (!presets.begin()) {
     Serial.println("ERREUR LittleFS !");
