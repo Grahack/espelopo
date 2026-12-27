@@ -935,6 +935,7 @@ void setup() {
 
   delay(500);
 
+  // Pour l’ESP32 sans écran
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, LOW);
 
