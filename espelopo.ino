@@ -985,6 +985,10 @@ void setup() {
   Wire.beginTransmission(0x18);
   if (Wire.endTransmission() == 0) {
     has_LCD = true;
+    pinMode(GFX_BL, OUTPUT);
+    digitalWrite(GFX_BL, LOW);
+    gfx->begin();
+    gfx->fillScreen(RGB565_WHITE);
     Serial.println("Hardware has LCD");
   } else {
     Serial.println("Hardware has no LCD");
