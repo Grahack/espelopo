@@ -1010,10 +1010,6 @@ void setup() {
     );
   }
   
-  Serial.println();
-  Serial.println("ESP32-S3 MIDI SEQUENCER");
-  Serial.println("----------------------");
-
   MIDI.begin();
 
   USB.productName("ESPELOPO");
