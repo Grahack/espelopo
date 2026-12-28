@@ -2,10 +2,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <LittleFS.h>
+#include <Wire.h>
+#include <Arduino_GFX_Library.h>
 #include "USB.h"
 #include "USBMIDI.h"
+#include "TCA9554.h"
 
-USBMIDI MIDI;
+bool has_LCD = false;  // set to true if haz LCD, see setup()
 
 // =====================================================
 // LAUNCHPAD CONFIGURATION
@@ -48,8 +51,32 @@ bool padState[8][8];
 #define LED_SEND_INTERVAL_US 200
 
 // =====================================================
+// SCREEN THINGS
+// =====================================================
+
+#define GFX_BL 6
+
+#define SPI_MISO 2
+#define SPI_MOSI 1
+#define SPI_SCLK 5
+
+#define LCD_CS -1
+#define LCD_DC 3
+#define LCD_RST -1
+#define LCD_HOR_RES 320
+#define LCD_VER_RES 480
+
+Arduino_DataBus* bus = new Arduino_ESP32SPI(LCD_DC, LCD_CS,
+                                            SPI_SCLK, SPI_MOSI, SPI_MISO);
+
+Arduino_GFX* gfx = new Arduino_ST7796(
+  bus, LCD_RST, 0 /* rotation */, true /* IPS */, LCD_HOR_RES, LCD_VER_RES);
+
+// =====================================================
 // SEQUENCER STATES
 // =====================================================
+
+USBMIDI MIDI;
 
 uint32_t lastHandshakeMillis = 0;
 
@@ -747,9 +774,13 @@ void processClock() {
 
   // Flash sur chaque noire
   if (midiTicks % CLOCK_PER_BEAT == 0) {
-    digitalWrite(LED_BUILTIN, HIGH);
     beatLedActive = true;
     beatLedStart = millis();
+    if (has_LCD) {
+      digitalWrite(GFX_BL, HIGH);
+    } else {
+      digitalWrite(LED_BUILTIN, HIGH);
+    }
   }
 
   // Avancement sur chaque step
@@ -772,7 +803,11 @@ void midiStart() {
 
   // Démarrage du seq + Flash immédiat sur PLAY
   advanceSequencer();
-  digitalWrite(LED_BUILTIN, HIGH);
+  if (has_LCD) {
+    digitalWrite(GFX_BL, HIGH);
+  } else {
+    digitalWrite(LED_BUILTIN, HIGH);
+  }
   beatLedActive = true;
   beatLedStart = millis();
 
@@ -783,7 +818,11 @@ void midiStop() {
   playing = false;
   swingPending = false;
   lastClockMicros = 0;
-  digitalWrite(LED_BUILTIN, LOW);
+  if (has_LCD) {
+    digitalWrite(GFX_BL, LOW);
+  } else {
+    digitalWrite(LED_BUILTIN, LOW);
+  }
   beatLedActive = false;
   for (int i = 0; i < NUM_TRACKS; i++) {
     Track &t = tracks[i];
@@ -842,7 +881,11 @@ void processMidiPacket(midiEventPacket_t &packet) {
 void updateBeatLED() {
   if (beatLedActive &&
       millis() - beatLedStart >= BEAT_FLASH_MS) {
-    digitalWrite(LED_BUILTIN, LOW);
+    if (has_LCD) {
+      digitalWrite(GFX_BL, LOW);
+    } else {
+      digitalWrite(LED_BUILTIN, LOW);
+    }
     beatLedActive = false;
   }
 }
@@ -935,9 +978,16 @@ void setup() {
 
   delay(500);
 
-  // Pour l’ESP32 sans écran
-  pinMode(LED_BUILTIN, OUTPUT);
-  digitalWrite(LED_BUILTIN, LOW);
+  // Hardware detection
+  bool ok = Wire.begin(8, 7, 100000);
+  Serial.printf("Wire.begin : %s\n", ok ? "OK" : "ERREUR");
+  Wire.beginTransmission(0x18);
+  if (Wire.endTransmission() == 0) {
+    has_LCD = true;
+    Serial.println("Hardware has LCD");
+  } else {
+    Serial.println("Hardware has no LCD");
+  }
 
   delay(500);
 
