@@ -9,6 +9,7 @@
 #include "TCA9554.h"
 
 bool has_LCD = false;  // set to true if haz LCD, see setup()
+bool LPP_ok  = false;  // set to true if left page pressed
 
 // =====================================================
 // LAUNCHPAD CONFIGURATION
@@ -660,6 +661,7 @@ void processCC(uint8_t cc, uint8_t value) {
     case 91:
       if (value > 0) {
         changePage(0);
+        LPP_ok = true;  // prevents sending handshake continuously
       }
       break;
 
@@ -1021,11 +1023,6 @@ void setup() {
 
   delay(500);
 
-  Serial.println("Waiting for Launchpad...");
-  launchpadHandshake();
-
-  delay(100);
-
   initializeLaunchpad();
   // load last preset
   if (presets.count() > 0) {
@@ -1044,7 +1041,7 @@ void loop() {
   while (MIDI.readPacket(&packet)) {
     processMidiPacket(packet);
   }
-  if (millis() - lastHandshakeMillis >= HANDSHAKE_INTERVAL) {
+  if (!LPP_ok && millis() - lastHandshakeMillis >= HANDSHAKE_INTERVAL) {
     // no ACK from LPP so continuous send
     launchpadHandshake();
     lastHandshakeMillis = millis();
