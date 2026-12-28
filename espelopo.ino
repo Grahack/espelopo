@@ -67,6 +67,8 @@ bool padState[8][8];
 #define LCD_HOR_RES 320
 #define LCD_VER_RES 480
 
+#define LCD_BRIGHTNESS 255  // 0 à 255
+
 Arduino_DataBus* bus = new Arduino_ESP32SPI(LCD_DC, LCD_CS,
                                             SPI_SCLK, SPI_MOSI, SPI_MISO);
 
@@ -778,7 +780,7 @@ void processClock() {
     beatLedActive = true;
     beatLedStart = millis();
     if (has_LCD) {
-      digitalWrite(GFX_BL, HIGH);
+      ledcWrite(GFX_BL, LCD_BRIGHTNESS);
     } else {
       digitalWrite(LED_BUILTIN, HIGH);
     }
@@ -805,7 +807,7 @@ void midiStart() {
   // Démarrage du seq + Flash immédiat sur PLAY
   advanceSequencer();
   if (has_LCD) {
-    digitalWrite(GFX_BL, HIGH);
+    ledcWrite(GFX_BL, LCD_BRIGHTNESS);
   } else {
     digitalWrite(LED_BUILTIN, HIGH);
   }
@@ -820,7 +822,7 @@ void midiStop() {
   swingPending = false;
   lastClockMicros = 0;
   if (has_LCD) {
-    digitalWrite(GFX_BL, LOW);
+    ledcWrite(GFX_BL, 0);
   } else {
     digitalWrite(LED_BUILTIN, LOW);
   }
@@ -883,7 +885,7 @@ void updateBeatLED() {
   if (beatLedActive &&
       millis() - beatLedStart >= BEAT_FLASH_MS) {
     if (has_LCD) {
-      digitalWrite(GFX_BL, LOW);
+      ledcWrite(GFX_BL, 0);
     } else {
       digitalWrite(LED_BUILTIN, LOW);
     }
@@ -985,8 +987,11 @@ void setup() {
   Wire.beginTransmission(0x18);
   if (Wire.endTransmission() == 0) {
     has_LCD = true;
-    pinMode(GFX_BL, OUTPUT);
-    digitalWrite(GFX_BL, LOW);
+    ledcAttach(GFX_BL, 5000, 8);
+    ledcWrite(GFX_BL, 0);
+    TCA9554 TCA(0x20);
+    TCA.begin();
+    TCA.pinMode1(0, OUTPUT);
     gfx->begin();
     gfx->fillScreen(RGB565_WHITE);
     Serial.println("Hardware has LCD");
