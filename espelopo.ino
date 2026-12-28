@@ -82,7 +82,6 @@ USBMIDI MIDI;
 uint32_t lastHandshakeMillis = 0;
 
 uint8_t clockPerStep = 6;
-
 bool playing = false;
 uint32_t midiTicks = 0;
 uint8_t currentPage = 0;
